@@ -44,11 +44,17 @@ class EspScreen extends Screen {
         toggle(left, y + 96, "Đường chỉ hướng", () -> c.tracers, () -> c.tracers = !c.tracers);
         button(right, y + 96, "Loại block & màu...", () -> minecraft.gui.setScreen(new TargetScreen(esp, this)));
 
-        button(left, y + 132, "Khôi phục mặc định", () -> {
+        toggle(left, y + 120, "Nhìn trong tối", () -> c.fullbright, () -> c.fullbright = !c.fullbright);
+        addRenderableWidget(new IntSlider(right, y + 120, 150, 1, 15, 1, c.gamma,
+                v -> "Gamma: " + v * 100 + "%", v -> c.gamma = v));
+
+        toggle(left, y + 144, "ESP người chơi (khán giả)", () -> c.playerEsp, () -> c.playerEsp = !c.playerEsp);
+
+        button(left, y + 172, "Khôi phục mặc định", () -> {
             esp.config = new Config();
             rebuildWidgets();
         });
-        button(right, y + 132, "Xong", this::onClose);
+        button(right, y + 172, "Xong", this::onClose);
     }
 
     private void toggle(int x, int y, String name, BooleanSupplier state, Runnable flip) {

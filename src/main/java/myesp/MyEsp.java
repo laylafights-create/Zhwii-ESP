@@ -36,7 +36,15 @@ public class MyEsp implements ClientModInitializer {
         KeyMapping menu = KeyMappingHelper.registerKeyMapping(
                 new KeyMapping("Mo menu ESP", InputConstants.KEY_H, category));
 
+        KeyMapping bright = KeyMappingHelper.registerKeyMapping(
+                new KeyMapping("Bat/tat nhin trong toi", InputConstants.KEY_J, category));
+
         ClientTickEvents.END_CLIENT_TICK.register(mc -> {
+            while (bright.consumeClick()) {
+                config.fullbright = !config.fullbright;
+                config.save();
+            }
+            Gamma.apply(mc, config);
             while (toggle.consumeClick()) {
                 config.enabled = !config.enabled;
                 config.save();
@@ -60,6 +68,8 @@ public class MyEsp implements ClientModInitializer {
         Vec3 start = mc.player.getEyePosition(1.0F).add(mc.player.getViewVector(1.0F));
         int fillAlpha = config.fillPercent * 255 / 100;
 
+        if (config.playerEsp && mc.player.isSpectator()) renderPlayers(mc, start);
+
         for (Hit hit : found) {
             if (!config.on.get(hit.target())) continue;
             int rgb = config.color.get(hit.target());
@@ -73,6 +83,23 @@ public class MyEsp implements ClientModInitializer {
 
             if (config.tracers) {
                 var line = Gizmos.line(start, Vec3.atCenterOf(hit.pos()), stroke, config.lineWidth);
+                if (config.throughWalls) line.setAlwaysOnTop();
+            }
+        }
+    }
+
+    // Red = player, white = another spectator.
+    private void renderPlayers(Minecraft mc, Vec3 start) {
+        float partial = mc.getDeltaTracker().getGameTimeDeltaPartialTick(true);
+        for (var other : mc.level.players()) {
+            if (other == mc.player) continue;
+            int stroke = other.isSpectator() ? 0xFFFFFFFF : 0xFFFF5555;
+            Vec3 pos = other.getPosition(partial);
+            AABB bounds = other.getBoundingBox().move(pos.subtract(other.position()));
+            var box = Gizmos.cuboid(bounds, GizmoStyle.stroke(stroke, config.lineWidth));
+            if (config.throughWalls) box.setAlwaysOnTop();
+            if (config.tracers) {
+                var line = Gizmos.line(start, bounds.getCenter(), stroke, config.lineWidth);
                 if (config.throughWalls) line.setAlwaysOnTop();
             }
         }

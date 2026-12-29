@@ -22,6 +22,9 @@ class Config {
     int lineWidth = 2;       // 1..8
     int fillPercent = 0;     // 0..80
     int maxBlocks = 1000;    // 100..5000
+    boolean playerEsp = true; // only drawn while you are a spectator
+    boolean fullbright = false;
+    int gamma = 10;          // 1..15, shown as 100%..1500%
     final Map<Target, Boolean> on = new EnumMap<>(Target.class);
     final Map<Target, Integer> color = new EnumMap<>(Target.class);
 
@@ -51,6 +54,9 @@ class Config {
         c.lineWidth = num(p, "lineWidth", c.lineWidth, 1, 8);
         c.fillPercent = num(p, "fillPercent", c.fillPercent, 0, 80);
         c.maxBlocks = num(p, "maxBlocks", c.maxBlocks, 100, 5000);
+        c.playerEsp = bool(p, "playerEsp", c.playerEsp);
+        c.fullbright = bool(p, "fullbright", c.fullbright);
+        c.gamma = num(p, "gamma", c.gamma, 1, 15);
         for (Target t : Target.values()) {
             c.on.put(t, bool(p, t.name() + ".on", t.defaultOn));
             c.color.put(t, num(p, t.name() + ".color", t.defaultColor, 0, 0xFFFFFF));
@@ -69,6 +75,9 @@ class Config {
         p.setProperty("lineWidth", String.valueOf(lineWidth));
         p.setProperty("fillPercent", String.valueOf(fillPercent));
         p.setProperty("maxBlocks", String.valueOf(maxBlocks));
+        p.setProperty("playerEsp", String.valueOf(playerEsp));
+        p.setProperty("fullbright", String.valueOf(fullbright));
+        p.setProperty("gamma", String.valueOf(gamma));
         for (Target t : Target.values()) {
             p.setProperty(t.name() + ".on", String.valueOf(on.get(t)));
             p.setProperty(t.name() + ".color", String.valueOf(color.get(t)));
