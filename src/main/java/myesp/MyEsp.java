@@ -32,9 +32,9 @@ public class MyEsp implements ClientModInitializer {
         config = Config.load();
         KeyMapping.Category category = KeyMapping.Category.register(Identifier.fromNamespaceAndPath("myesp", "main"));
         KeyMapping toggle = KeyMappingHelper.registerKeyMapping(
-                new KeyMapping("Bat/tat ESP", InputConstants.G, category));
+                new KeyMapping("Bat/tat ESP", InputConstants.KEY_G, category));
         KeyMapping menu = KeyMappingHelper.registerKeyMapping(
-                new KeyMapping("Mo menu ESP", InputConstants.H, category));
+                new KeyMapping("Mo menu ESP", InputConstants.KEY_H, category));
 
         ClientTickEvents.END_CLIENT_TICK.register(mc -> {
             while (toggle.consumeClick()) {
