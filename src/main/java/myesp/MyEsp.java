@@ -26,10 +26,14 @@ public class MyEsp implements ClientModInitializer {
     Config config;
     private final List<Hit> found = new ArrayList<>();
     private int ticks;
+    private final List<Hit> next = new ArrayList<>(); // scan in progress
+    private int cursor = -1;                          // next chunk column, -1 = idle
+    private BlockPos center;
 
     @Override
     public void onInitializeClient() {
         config = Config.load();
+        ChestInfo.init(this);
         KeyMapping.Category category = KeyMapping.Category.register(Identifier.fromNamespaceAndPath("myesp", "main"));
         KeyMapping toggle = KeyMappingHelper.registerKeyMapping(
                 new KeyMapping("Bat/tat ESP", InputConstants.KEY_G, category));
@@ -54,8 +58,13 @@ public class MyEsp implements ClientModInitializer {
             if (mc.level == null || mc.player == null) {
                 found.clear();
                 requestScan();
-            } else if (config.enabled && ticks++ % (config.scanHalfSeconds * 10) == 0) {
-                scan(mc);
+            } else if (config.enabled) {
+                if (ticks++ % (config.scanHalfSeconds * 10) == 0 && cursor < 0) {
+                    next.clear();
+                    center = mc.player.blockPosition();
+                    cursor = 0;
+                }
+                if (cursor >= 0) scan(mc);
             }
         });
 
@@ -65,7 +74,9 @@ public class MyEsp implements ClientModInitializer {
     private void render(Minecraft mc) {
         if (!config.enabled || mc.player == null) return;
         // Tracers start just in front of the eyes, so they appear to leave the crosshair.
-        Vec3 start = mc.player.getEyePosition(1.0F).add(mc.player.getViewVector(1.0F));
+        // Interpolate with the frame's partial tick, or the start point jumps at 20 Hz while moving.
+        float partial = mc.getDeltaTracker().getGameTimeDeltaPartialTick(true);
+        Vec3 start = mc.player.getEyePosition(partial).add(mc.player.getViewVector(partial));
         int fillAlpha = config.fillPercent * 255 / 100;
 
         if (config.playerEsp && mc.player.isSpectator()) renderPlayers(mc, start);
@@ -105,8 +116,17 @@ public class MyEsp implements ClientModInitializer {
         }
     }
 
+    List<BlockPos> chests() {
+        if (!config.enabled) return List.of();
+        return found.stream()
+                .filter(h -> (h.target() == Target.CHEST || h.target() == Target.ENDER_CHEST) && config.on.get(h.target()))
+                .map(Hit::pos)
+                .toList();
+    }
+
     void requestScan() {
         ticks = 0; // scan on the next tick
+        cursor = -1;
     }
 
     private Target targetOf(BlockState state) {
@@ -115,16 +135,18 @@ public class MyEsp implements ClientModInitializer {
         return null;
     }
 
+    // Scans a few chunk columns per tick so no single frame stalls, then swaps the result in.
     private void scan(Minecraft mc) {
-        found.clear();
-        BlockPos me = mc.player.blockPosition();
-        int cx = me.getX() >> 4;
-        int cz = me.getZ() >> 4;
+        BlockPos me = center;
+        int side = config.radius * 2 + 1;
+        int total = side * side;
+        int end = Math.min(total, cursor + Math.max(8, total / 20));
         int minY = config.vertical == 0 ? Integer.MIN_VALUE : me.getY() - config.vertical;
         int maxY = config.vertical == 0 ? Integer.MAX_VALUE : me.getY() + config.vertical;
 
-        for (int x = cx - config.radius; x <= cx + config.radius; x++) {
-            for (int z = cz - config.radius; z <= cz + config.radius; z++) {
+        for (; cursor < end; cursor++) {
+                int x = (me.getX() >> 4) - config.radius + cursor / side;
+                int z = (me.getZ() >> 4) - config.radius + cursor % side;
                 if (!mc.level.hasChunk(x, z)) continue;
                 LevelChunk chunk = mc.level.getChunk(x, z);
                 LevelChunkSection[] sections = chunk.getSections();
@@ -140,16 +162,19 @@ public class MyEsp implements ClientModInitializer {
                                 Target target = targetOf(section.getBlockState(dx, dy, dz));
                                 if (target == null) continue;
                                 BlockPos pos = new BlockPos((x << 4) + dx, baseY + dy, (z << 4) + dz);
-                                found.add(new Hit(pos, target, pos.distSqr(me)));
+                                next.add(new Hit(pos, target, pos.distSqr(me)));
                             }
                 }
             }
-        }
 
+        if (cursor < total) return;
+        cursor = -1;
         // Keep only the nearest blocks.
-        if (found.size() > config.maxBlocks) {
-            found.sort(Comparator.comparingDouble(Hit::distanceSq));
-            found.subList(config.maxBlocks, found.size()).clear();
+        if (next.size() > config.maxBlocks) {
+            next.sort(Comparator.comparingDouble(Hit::distanceSq));
+            next.subList(config.maxBlocks, next.size()).clear();
         }
+        found.clear();
+        found.addAll(next);
     }
 }
