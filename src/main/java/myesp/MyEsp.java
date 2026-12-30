@@ -34,6 +34,7 @@ public class MyEsp implements ClientModInitializer {
     public void onInitializeClient() {
         config = Config.load();
         ChestInfo.init(this);
+        ChestList.init(this);
         KeyMapping.Category category = KeyMapping.Category.register(Identifier.fromNamespaceAndPath("myesp", "main"));
         KeyMapping toggle = KeyMappingHelper.registerKeyMapping(
                 new KeyMapping("Bat/tat ESP", InputConstants.KEY_G, category));
@@ -42,6 +43,8 @@ public class MyEsp implements ClientModInitializer {
 
         KeyMapping bright = KeyMappingHelper.registerKeyMapping(
                 new KeyMapping("Bat/tat nhin trong toi", InputConstants.KEY_J, category));
+
+        InfoHud.init(category);
 
         ClientTickEvents.END_CLIENT_TICK.register(mc -> {
             while (bright.consumeClick()) {

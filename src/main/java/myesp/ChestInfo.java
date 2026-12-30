@@ -68,6 +68,10 @@ class ChestInfo {
             other = key(mc, pos.relative(ChestBlock.getConnectedDirection(state)));
     }
 
+    static List<ItemStack> items(Minecraft mc, BlockPos pos) {
+        return seen.get(key(mc, pos));
+    }
+
     private static String key(Minecraft mc, BlockPos pos) {
         return mc.level.dimension() + ":" + pos.asLong();
     }
