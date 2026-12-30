@@ -27,7 +27,7 @@ class InfoHud {
             else if (mc.player != null && mc.player.isDeadOrDying()) death = mc.player.blockPosition();
         });
         HudElementRegistry.addLast(Identifier.fromNamespaceAndPath("myesp", "info"),
-                (graphics, delta) -> draw(graphics));
+                graphics -> draw(graphics));
     }
 
     private static void draw(GuiGraphicsExtractor g) {

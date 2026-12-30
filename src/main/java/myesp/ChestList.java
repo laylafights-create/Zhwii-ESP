@@ -17,7 +17,7 @@ class ChestList {
 
     static void init(MyEsp esp) {
         HudElementRegistry.addLast(Identifier.fromNamespaceAndPath("myesp", "chest_list"),
-                (graphics, delta) -> draw(esp, graphics));
+                graphics -> draw(esp, graphics));
     }
 
     private static void draw(MyEsp esp, GuiGraphicsExtractor g) {

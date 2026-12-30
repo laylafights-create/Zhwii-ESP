@@ -32,7 +32,7 @@ class ChestInfo {
         esp = mod;
         ClientTickEvents.END_CLIENT_TICK.register(ChestInfo::tick);
         HudElementRegistry.addLast(Identifier.fromNamespaceAndPath("myesp", "chest_info"),
-                (graphics, delta) -> draw(graphics));
+                graphics -> draw(graphics));
     }
 
     private static void tick(Minecraft mc) {
